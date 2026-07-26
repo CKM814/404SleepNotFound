@@ -28,6 +28,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
   _SortOrder _sortOrder = _SortOrder.priceAsc;
   int? _minPrice;
   int? _maxPrice;
+  String? _selectedType;
 
   final List<String> _regions = ['All', 'Central', 'Northern', 'Southern', 'Eastern', 'Western'];
 
@@ -42,6 +43,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
     try {
       final listings = await HousingService.getListings(
         location: _selectedRegion == 'All' ? null : _selectedRegion.toLowerCase(),
+        type: _selectedType,
         minPrice: _minPrice,
         maxPrice: _maxPrice,
       );
@@ -183,91 +185,122 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
     }
   }
 
-  Future<void> _handleOpenPriceFilter() async {
+  Future<void> _handleOpenFilters() async {
     final minController = TextEditingController(text: _minPrice?.toString() ?? '');
     final maxController = TextEditingController(text: _maxPrice?.toString() ?? '');
+    String? tempSelectedType = _selectedType;
 
-    final result = await showModalBottomSheet<Map<String, int?>>(
+    final result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
-        ),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Price range (SGD / month)',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: 'Jost', color: Color(0xFF1E1B4B))),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: minController,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: 'Min',
-                        prefixText: 'S\$ ',
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Price range (SGD / month)',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: 'Jost', color: Color(0xFF1E1B4B))),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: minController,
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                          labelText: 'Min',
+                          prefixText: 'S\$ ',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  const Text('–', style: TextStyle(color: Color(0xFF94A3B8))),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextField(
-                      controller: maxController,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: 'Max',
-                        prefixText: 'S\$ ',
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    const SizedBox(width: 12),
+                    const Text('–', style: TextStyle(color: Color(0xFF94A3B8))),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextField(
+                        controller: maxController,
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                          labelText: 'Max',
+                          prefixText: 'S\$ ',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(sheetContext).pop({'min': null, 'max': null}),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                const Text('Property type',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: 'Jost', color: Color(0xFF1E1B4B))),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  children: ['hdb', 'condo', 'landed'].map((t) {
+                    final isSelected = tempSelectedType == t;
+                    return ChoiceChip(
+                      label: Text(t.toUpperCase()),
+                      selected: isSelected,
+                      onSelected: (_) {
+                        setSheetState(() {
+                          tempSelectedType = isSelected ? null : t;
+                        });
+                      },
+                      selectedColor: const Color(0xFF7C3AED),
+                      labelStyle: TextStyle(
+                        color: isSelected ? Colors.white : const Color(0xFF1E1B4B),
                       ),
-                      child: const Text('Clear'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.of(sheetContext).pop({
-                        'min': int.tryParse(minController.text),
-                        'max': int.tryParse(maxController.text),
-                      }),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF7C3AED),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(sheetContext).pop({
+                          'min': null,
+                          'max': null,
+                          'type': null,
+                        }),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        child: const Text('Clear'),
                       ),
-                      child: const Text('Apply', style: TextStyle(color: Colors.white)),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.of(sheetContext).pop({
+                          'min': int.tryParse(minController.text),
+                          'max': int.tryParse(maxController.text),
+                          'type': tempSelectedType,
+                        }),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF7C3AED),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        child: const Text('Apply', style: TextStyle(color: Colors.white)),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -277,6 +310,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
       setState(() {
         _minPrice = result['min'];
         _maxPrice = result['max'];
+        _selectedType = result['type'];
       });
       _loadListings();
     }
@@ -395,14 +429,14 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                           ),
                           const SizedBox(width: 8),
                           GestureDetector(
-                            onTap: _handleOpenPriceFilter,
+                            onTap: _handleOpenFilters,
                             child: Container(
                               width: 44, height: 44,
                               decoration: BoxDecoration(
                                 color: Colors.white.withValues(alpha: 0.18),
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
-                                  color: (_minPrice != null || _maxPrice != null)
+                                  color: (_minPrice != null || _maxPrice != null || _selectedType != null)
                                       ? Colors.white
                                       : Colors.white.withValues(alpha: 0.3),
                                 ),
@@ -411,7 +445,7 @@ class _HousingScreenState extends ConsumerState<HousingScreen> {
                                 alignment: Alignment.center,
                                 children: [
                                   const Icon(Icons.tune, size: 15, color: Colors.white),
-                                  if (_minPrice != null || _maxPrice != null)
+                                  if (_minPrice != null || _maxPrice != null || _selectedType != null)
                                     Positioned(
                                       top: 8,
                                       right: 8,
