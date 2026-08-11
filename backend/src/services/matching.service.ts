@@ -47,27 +47,67 @@ export function calculateMatchScore(
   return Math.min(100, Math.round((score / total) * 100));
 }
 
-export function countSharedInterests(a: string[] = [], b: string[] = []): number {
-  const mine = new Set(a.map((tag) => tag.trim().toLowerCase()).filter(Boolean));
-  return b.reduce((count, tag) => mine.has(tag.trim().toLowerCase()) ? count + 1 : count, 0);
+export function getSharedInterestTags(a: string[] = [], b: string[] = []): string[] {
+  const mineLower = new Set(a.map((tag) => tag.trim().toLowerCase()).filter(Boolean));
+  const seen = new Set<string>();
+  const shared: string[] = [];
+  for (const tag of b) {
+    const trimmed = tag.trim();
+    const key = trimmed.toLowerCase();
+    if (key && mineLower.has(key) && !seen.has(key)) {
+      seen.add(key);
+      shared.push(trimmed);
+    }
+  }
+  return shared;
 }
 
-/** A stable 0-100 feed score. The individual parts are returned to keep ranking explainable. */
+export function countSharedInterests(a: string[] = [], b: string[] = []): number {
+  return getSharedInterestTags(a, b).length;
+}
+
 export function calculateRecommendationScore(input: {
   compatibility: number;
-  sharedInterests: number;
+  sharedInterestTags: string[];
+  viewerMajor?: string;
+  postMajor?: string;
   viewedByMe: boolean;
   viewedMe: boolean;
   createdAt: string | Date;
 }): { score: number; reasons: string[] } {
   const ageHours = Math.max(0, (Date.now() - new Date(input.createdAt).getTime()) / 3_600_000);
-  const interestBoost = Math.min(12, input.sharedInterests * 4);
+  const sharedCount = input.sharedInterestTags.length;
+  const interestBoost = Math.min(12, sharedCount * 4);
   const behaviouralBoost = (input.viewedByMe ? 5 : 0) + (input.viewedMe ? 8 : 0);
   const recencyBoost = Math.max(0, 12 * (1 - ageHours / (14 * 24)));
+
+  const majorMatch =
+    !!input.viewerMajor &&
+    !!input.postMajor &&
+    input.viewerMajor.trim().toLowerCase() === input.postMajor.trim().toLowerCase();
+  const majorBoost = majorMatch ? 3 : 0;
+
   const reasons: string[] = [];
-  if (input.sharedInterests > 0) reasons.push(`${input.sharedInterests} shared interest${input.sharedInterests === 1 ? '' : 's'}`);
-  if (input.viewedMe) reasons.push('viewed your post');
-  if (input.viewedByMe) reasons.push('you viewed this post');
-  if (recencyBoost >= 6) reasons.push('recently posted');
-  return { score: Math.round(Math.min(100, input.compatibility * 0.75 + interestBoost + behaviouralBoost + recencyBoost)), reasons };
+
+  input.sharedInterestTags.slice(0, 2).forEach((tag) => {
+    reasons.push(`You both like ${tag}`);
+  });
+  if (sharedCount > 2) {
+    reasons.push(`+${sharedCount - 2} more shared interests`);
+  }
+
+  if (majorMatch && input.postMajor) {
+    reasons.push(`Studies ${input.postMajor}`);
+  }
+
+  if (input.viewedMe) reasons.push('Viewed your post');
+  if (input.viewedByMe) reasons.push('You viewed this post');
+  if (reasons.length === 0 && recencyBoost >= 6) reasons.push('Recently posted');
+
+  return {
+    score: Math.round(
+      Math.min(100, input.compatibility * 0.75 + interestBoost + behaviouralBoost + recencyBoost + majorBoost),
+    ),
+    reasons,
+  };
 }
