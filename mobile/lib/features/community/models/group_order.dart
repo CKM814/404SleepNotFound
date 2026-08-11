@@ -72,6 +72,7 @@ class GroupOrder {
   final String hostName;
   final bool isJoined;
   final String deliveryFee;
+  final double deliveryFeeSgd;
   final int participantCount;
 
   const GroupOrder({
@@ -92,6 +93,7 @@ class GroupOrder {
     required this.hostName,
     this.isJoined = false,
     this.deliveryFee = 'S\$0.00',
+    this.deliveryFeeSgd = 0,
     this.participantCount = 0,
   });
 
@@ -126,6 +128,7 @@ class GroupOrder {
       hostName: json['host_name'] ?? '',
       isJoined: json['is_joined'] ?? false,
       deliveryFee: 'S\$${totalShippingCost.toStringAsFixed(2)}',
+      deliveryFeeSgd: totalShippingCost,
       participantCount: participantCount,
     );
   }
@@ -148,6 +151,7 @@ class GroupOrder {
         hostName: hostName,
         isJoined: isJoined ?? this.isJoined,
         deliveryFee: deliveryFee,
+        deliveryFeeSgd: deliveryFeeSgd,
         participantCount: participantCount,
       );
 }

@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import pool from '../config/db';
 import { AuthRequest } from '../middleware/auth';
-import { calculateMatchScore, calculateRecommendationScore, countSharedInterests } from '../services/matching.service';
+import { calculateMatchScore, calculateRecommendationScore, getSharedInterestTags } from '../services/matching.service';
 import * as PostService from '../services/post.service';
 
 export async function getPosts(req: Request, res: Response): Promise<void> {
@@ -26,7 +26,7 @@ export async function getPosts(req: Request, res: Response): Promise<void> {
     const myInterestTags: string[] = interestTagsResult.rows[0]?.tags ?? [];
 
     const values: unknown[] = [userId];
-    const conditions: string[] = [];   // ← self-exclusion 제거: 본인 글도 포함
+    const conditions: string[] = [];
     let idx = 2;
 
     if (category && typeof category === 'string' && category !== 'all') {
@@ -69,7 +69,6 @@ export async function getPosts(req: Request, res: Response): Promise<void> {
       values,
     );
 
-    // A feed load is an intentional view signal. The unique row preserves its first-view timestamp.
     const visiblePostIds = result.rows.filter((post) => post.author_id !== userId).map((post) => post.id);
     if (visiblePostIds.length) {
       await pool.query(
@@ -85,7 +84,9 @@ export async function getPosts(req: Request, res: Response): Promise<void> {
       });
       const recommendation = calculateRecommendationScore({
         compatibility,
-        sharedInterests: countSharedInterests(myInterestTags, post.tags ?? []),
+        sharedInterestTags: getSharedInterestTags(myInterestTags, post.tags ?? []),
+        viewerMajor: me?.major,
+        postMajor: post.major,
         viewedByMe: post.viewed_by_me,
         viewedMe: post.viewed_me,
         createdAt: post.created_at,

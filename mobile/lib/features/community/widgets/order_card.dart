@@ -78,6 +78,8 @@ class OrderCard extends StatelessWidget {
         orderId: order.id,
         orderTitle: order.title,
         originCountry: order.country,
+        totalShippingSgd: order.deliveryFeeSgd,
+        currentParticipantCount: order.participantCount,
       ),
     );
     if (joined == true) {

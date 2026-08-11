@@ -7,12 +7,16 @@ class JoinOrderSheet extends StatefulWidget {
   final String orderId;
   final String orderTitle;
   final String originCountry;
+  final double totalShippingSgd;
+  final int currentParticipantCount;
 
   const JoinOrderSheet({
     super.key,
     required this.orderId,
     required this.orderTitle,
     required this.originCountry,
+    this.totalShippingSgd = 0,
+    this.currentParticipantCount = 0,
   });
 
   @override
@@ -83,9 +87,6 @@ class _JoinOrderSheetState extends State<JoinOrderSheet> {
         _isLoadingCurrency = false;
       });
     } catch (_) {
-      // Fall back to treating prices as SGD if the country/rate lookup
-      // fails for any reason — better to let the user join than to block
-      // them on a currency-lookup hiccup.
       setState(() {
         _currencyCode = 'SGD';
         _rate = 1;
@@ -114,6 +115,11 @@ class _JoinOrderSheetState extends State<JoinOrderSheet> {
   double get _totalLocal => _entries.fold(0, (sum, e) => sum + e.lineTotalLocal);
 
   double get _totalSgd => _rate > 0 ? _totalLocal / _rate : _totalLocal;
+
+  double get _estShippingShareSgd =>
+      widget.totalShippingSgd / (widget.currentParticipantCount + 1);
+
+  double get _estimatedGrandTotalSgd => _totalSgd + _estShippingShareSgd;
 
   Future<void> _handleSubmit() async {
     final items = _entries
@@ -263,6 +269,33 @@ class _JoinOrderSheetState extends State<JoinOrderSheet> {
                         alignment: Alignment.centerRight,
                         child: Text('≈ S\$${_totalSgd.toStringAsFixed(2)}',
                             style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                      ),
+                    ],
+                    if (widget.totalShippingSgd > 0) ...[
+                      const SizedBox(height: 10),
+                      const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Est. shipping share',
+                              style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+                          Text('≈ S\$${_estShippingShareSgd.toStringAsFixed(2)}',
+                              style: const TextStyle(
+                                  fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1E1B4B))),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Estimated total',
+                              style: TextStyle(
+                                  fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF1E1B4B))),
+                          Text('S\$${_estimatedGrandTotalSgd.toStringAsFixed(2)}',
+                              style: const TextStyle(
+                                  fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF7C3AED))),
+                        ],
                       ),
                     ],
                   ],
